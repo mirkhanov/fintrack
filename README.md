@@ -40,7 +40,7 @@ mvn package             # build jar into target/
 | `java.nio.file` | service | CSV import/export |
 | `java.net.http` | service | exchange rates |
 | `java.util.concurrent` | service, ui | background loading |
-| `javax.swing` | ui | GUI |
+| `javax.swing` + FlatLaf | ui | GUI with modern theme |
 
 ## Design patterns
 - **Factory** — `TransactionFactory` creates `Income`/`Expense` by type
@@ -61,5 +61,6 @@ mvn package             # build jar into target/
 
 ## References & libraries
 - [sqlite-jdbc](https://github.com/xerial/sqlite-jdbc) — SQLite JDBC driver
+- [FlatLaf](https://www.formdev.com/flatlaf/) — modern Swing look and feel (theme in `src/main/resources/themes/FlatLaf.properties`)
 - [JUnit 5](https://junit.org/junit5/) — tests
 - [ExchangeRate-API open access](https://www.exchangerate-api.com/docs/free) — currency rates (Rates By Exchange Rate API)
