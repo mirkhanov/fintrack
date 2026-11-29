@@ -1,0 +1,63 @@
+# FinTrack — Personal Finance Tracker
+
+Desktop app (Java Swing) for tracking income and expenses, monthly budgets per category,
+reports and currency conversion.
+
+## Features
+- Add / edit / delete income and expenses (amount, category, date, description)
+- Monthly budget per expense category with over-budget warning
+- Reports: totals per category and month, top expenses, balance
+- Currency conversion using live exchange rates
+- Import / export transactions as CSV
+- Data stored locally in SQLite (`fintrack.db`)
+
+## Requirements
+- JDK 17+
+- Maven 3.9+ (`brew install maven` on macOS)
+
+## Build & run
+```bash
+mvn compile exec:java   # run the app
+mvn test                # run tests
+mvn package             # build jar into target/
+```
+
+## Package structure
+| Package | Responsibility | Owner |
+|---|---|---|
+| `fintrack.model` | Domain classes, validation, Factory | Lead |
+| `fintrack.exception` | Custom exceptions | Lead |
+| `fintrack.dao` | JDBC + SQLite, `Repository<T>`, Singleton connection | Member 2 |
+| `fintrack.service` | Currency API (java.net), CSV (java.nio), reports (streams), concurrency | Member 3 |
+| `fintrack.ui` | Swing GUI, Observer | Member 4 |
+
+## Java APIs used
+| API | Where | Purpose |
+|---|---|---|
+| `java.util` collections + streams | service | reports, filtering |
+| `java.sql` (JDBC) | dao | persistence in SQLite |
+| `java.nio.file` | service | CSV import/export |
+| `java.net.http` | service | exchange rates |
+| `java.util.concurrent` | service, ui | background loading |
+| `javax.swing` | ui | GUI |
+
+## Design patterns
+- **Factory** — `TransactionFactory` creates `Income`/`Expense` by type
+- **Singleton** — database connection manager
+- **Observer** — GUI refreshes on data change
+- **Builder** — `ReportBuilder`
+
+## Git workflow
+- `main` — stable releases only, never push directly
+- `develop` — integration branch, merged via reviewed Pull Requests
+- `feature/<area>` — one branch per member, PR into `develop`
+- Small commits, clear messages (`Add TransactionDao.findAll`, `Fix budget boundary check`)
+
+## Docs
+- UML class diagram: `docs/uml.png` (TODO)
+- Task log: `docs/TASKS.md`
+- User guide: TODO
+
+## References & libraries
+- [sqlite-jdbc](https://github.com/xerial/sqlite-jdbc) — SQLite JDBC driver
+- [JUnit 5](https://junit.org/junit5/) — tests
