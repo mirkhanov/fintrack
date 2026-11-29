@@ -54,7 +54,7 @@ mvn package             # build jar into target/
 - Small commits, clear messages (`Add TransactionDao.findAll`, `Fix budget boundary check`)
 
 ## Docs
-- UML class diagram: `docs/uml.png` (TODO)
+- UML class diagram: [`docs/UML.md`](docs/UML.md)
 - Task log: `docs/TASKS.md`
 - User guide: TODO
 
