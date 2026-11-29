@@ -28,6 +28,7 @@ mvn package             # build jar into target/
 | `fintrack.model` | Domain classes, validation, Factory | Lead (@mirkhanov) |
 | `fintrack.exception` | Custom exceptions | Lead |
 | `fintrack.dao` | JDBC + SQLite, `Repository<T>`, Singleton connection | Asad (@Asad422) |
+| `fintrack.service` | `TransactionService` + Observer | Lead (@mirkhanov) |
 | `fintrack.service` | Currency API (java.net), CSV (java.nio), reports (streams), concurrency | Sharif |
 | `fintrack.ui` | Swing GUI, Observer | Member 4 |
 
@@ -61,3 +62,4 @@ mvn package             # build jar into target/
 ## References & libraries
 - [sqlite-jdbc](https://github.com/xerial/sqlite-jdbc) — SQLite JDBC driver
 - [JUnit 5](https://junit.org/junit5/) — tests
+- [ExchangeRate-API open access](https://www.exchangerate-api.com/docs/free) — currency rates (Rates By Exchange Rate API)
