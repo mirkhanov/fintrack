@@ -9,10 +9,13 @@ import fintrack.model.TransactionType;
 import javax.swing.*;
 import java.awt.*;
 import java.math.BigDecimal;
-import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.Date;
 
+/**
+ * Modal form to add or edit a transaction.
+ * On invalid input it shows the error and stays open, so the user does not lose what was typed.
+ * After closing, {@link #getResult()} returns the new transaction or {@code null} if cancelled.
+ */
 public class TransactionDialog extends JDialog {
 
     private final JComboBox<TransactionType> typeBox = new JComboBox<>(TransactionType.values());
@@ -22,6 +25,10 @@ public class TransactionDialog extends JDialog {
     private final JTextField descriptionField = new JTextField(15);
     private Transaction result;
 
+    /**
+     * @param owner       parent window
+     * @param transaction transaction to edit, or {@code null} to add a new one
+     */
     public TransactionDialog(Window owner, Transaction transaction) {
         super(owner, transaction == null ? "Add transaction" : "Edit transaction", ModalityType.APPLICATION_MODAL);
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
@@ -48,7 +55,7 @@ public class TransactionDialog extends JDialog {
             typeBox.setSelectedItem(transaction.getType());
             categoryBox.setSelectedItem(transaction.getCategory());
             amountField.setText(transaction.getAmount().toPlainString());
-            dateSpinner.setValue(Date.from(transaction.getDate().atStartOfDay(ZoneId.systemDefault()).toInstant()));
+            dateSpinner.setValue(Dates.toDate(transaction.getDate()));
             descriptionField.setText(transaction.getDescription());
         }
 
@@ -90,19 +97,29 @@ public class TransactionDialog extends JDialog {
     }
 
     private void saveTransaction(Transaction oldTransaction) {
+        BigDecimal amount;
         try {
-            BigDecimal amount = new BigDecimal(amountField.getText().trim());
-            LocalDate date = ((Date) dateSpinner.getValue()).toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
+            amount = new BigDecimal(amountField.getText().trim().replace(',', '.'));
+        } catch (NumberFormatException ex) {
+            showError("Amount must be a number, e.g. 125.50");
+            return;
+        }
+        try {
             result = TransactionFactory.create((TransactionType) typeBox.getSelectedItem(),
                     oldTransaction == null ? 0 : oldTransaction.getId(), amount,
-                    (Category) categoryBox.getSelectedItem(), date, descriptionField.getText());
+                    (Category) categoryBox.getSelectedItem(), Dates.toLocalDate((Date) dateSpinner.getValue()),
+                    descriptionField.getText());
             dispose();
-        } catch (NumberFormatException | InvalidTransactionException ex) {
-            JOptionPane.showMessageDialog(this, ex.getMessage() == null ? "Enter a valid amount" : ex.getMessage(),
-                    "Invalid transaction", JOptionPane.ERROR_MESSAGE);
+        } catch (InvalidTransactionException ex) {
+            showError(ex.getMessage());
         }
     }
 
+    private void showError(String message) {
+        JOptionPane.showMessageDialog(this, message, "Invalid transaction", JOptionPane.ERROR_MESSAGE);
+    }
+
+    /** @return the created/edited transaction, or {@code null} if the dialog was cancelled */
     public Transaction getResult() {
         return result;
     }
