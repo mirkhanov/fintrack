@@ -25,10 +25,10 @@ mvn package             # build jar into target/
 ## Package structure
 | Package | Responsibility | Owner |
 |---|---|---|
-| `fintrack.model` | Domain classes, validation, Factory | Lead |
+| `fintrack.model` | Domain classes, validation, Factory | Lead (@mirkhanov) |
 | `fintrack.exception` | Custom exceptions | Lead |
-| `fintrack.dao` | JDBC + SQLite, `Repository<T>`, Singleton connection | Member 2 |
-| `fintrack.service` | Currency API (java.net), CSV (java.nio), reports (streams), concurrency | Member 3 |
+| `fintrack.dao` | JDBC + SQLite, `Repository<T>`, Singleton connection | Asad (@Asad422) |
+| `fintrack.service` | Currency API (java.net), CSV (java.nio), reports (streams), concurrency | Sharif |
 | `fintrack.ui` | Swing GUI, Observer | Member 4 |
 
 ## Java APIs used
