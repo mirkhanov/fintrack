@@ -57,6 +57,23 @@ classDiagram
         +findById(long) Optional~T~
         +findAll() List~T~
     }
+    class TransactionService {
+        -Repository~Transaction~ repository
+        -List~DataChangeListener~ listeners
+        +add(Transaction) Transaction
+        +update(Transaction)
+        +delete(long)
+        +findAll() List~Transaction~
+        +findByMonth(YearMonth) List~Transaction~
+        +balance() BigDecimal
+        +spent(Category, YearMonth) BigDecimal
+        +addListener(DataChangeListener)
+        +removeListener(DataChangeListener)
+    }
+    class DataChangeListener {
+        <<interface>>
+        +onDataChanged()
+    }
     class InvalidTransactionException
     class DataAccessException
     class CurrencyServiceException
@@ -70,6 +87,8 @@ classDiagram
     Category --> TransactionType
     Budget --> Category
     TransactionFactory ..> Transaction : creates
+    TransactionService --> Repository : uses
+    TransactionService o-- DataChangeListener : notifies
     RuntimeException <|-- InvalidTransactionException
     RuntimeException <|-- DataAccessException
     Exception <|-- CurrencyServiceException

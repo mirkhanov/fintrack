@@ -36,76 +36,87 @@ public class TransactionService {
         this.repository = Objects.requireNonNull(repository, "repository");
     }
 
-    // ---------- Part 1: changes (each one notifies listeners) ----------
+    // ---------- changes (each one notifies listeners) ----------
 
     /** Saves a new transaction and returns it with its generated id. */
     public Transaction add(Transaction transaction) {
-        // TODO 1. null → throw new InvalidTransactionException("Transaction is required")
-        // TODO 2. save through repository, remember the result
-        // TODO 3. notifyListeners()
-        // TODO 4. return the saved transaction
-        throw new UnsupportedOperationException("TODO");
+        requireTransaction(transaction);
+        Transaction saved = repository.save(transaction);
+        notifyListeners();
+        return saved;
     }
 
     /** Updates an existing transaction. */
     public void update(Transaction transaction) {
-        // TODO 1. null → InvalidTransactionException
-        // TODO 2. getId() == 0 means never saved → InvalidTransactionException("Cannot update a transaction that was never saved")
-        // TODO 3. repository.update(...), then notifyListeners()
-        throw new UnsupportedOperationException("TODO");
+        requireTransaction(transaction);
+        if (transaction.getId() == 0) {
+            throw new InvalidTransactionException("Cannot update a transaction that was never saved");
+        }
+        repository.update(transaction);
+        notifyListeners();
     }
 
     /** Deletes a transaction by id. */
     public void delete(long id) {
-        // TODO repository.delete(...), then notifyListeners()
-        throw new UnsupportedOperationException("TODO");
+        repository.delete(id);
+        notifyListeners();
     }
 
-    // ---------- Part 2: queries (streams) ----------
+    // ---------- queries ----------
 
     /** @return all transactions, newest first */
     public List<Transaction> findAll() {
-        // TODO repository.findAll().stream().sorted(NEWEST_FIRST).toList()
-        throw new UnsupportedOperationException("TODO");
+        return repository.findAll().stream()
+                .sorted(NEWEST_FIRST)
+                .toList();
     }
 
     /** @return transactions of one month, newest first */
     public List<Transaction> findByMonth(YearMonth month) {
         Objects.requireNonNull(month, "month");
-        // TODO stream over findAll(), keep only t where YearMonth.from(t.getDate()).equals(month)
-        throw new UnsupportedOperationException("TODO");
+        return findAll().stream()
+                .filter(t -> YearMonth.from(t.getDate()).equals(month))
+                .toList();
     }
 
-    // ---------- Part 3: calculations (streams + BigDecimal) ----------
+    // ---------- calculations ----------
 
     /** @return total income minus total expenses over all time */
     public BigDecimal balance() {
-        // TODO stream → map(Transaction::signedAmount) → reduce(BigDecimal.ZERO, BigDecimal::add)
-        throw new UnsupportedOperationException("TODO");
+        return repository.findAll().stream()
+                .map(Transaction::signedAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     /** @return how much was spent in one expense category during one month (positive number) */
     public BigDecimal spent(Category category, YearMonth month) {
         Objects.requireNonNull(category, "category");
-        // TODO 1. category.getType() != TransactionType.EXPENSE → InvalidTransactionException
-        // TODO 2. findByMonth(month) → filter same category → map(getAmount) → reduce like in balance()
-        throw new UnsupportedOperationException("TODO");
+        if (category.getType() != TransactionType.EXPENSE) {
+            throw new InvalidTransactionException("'" + category + "' is not an expense category");
+        }
+        return findByMonth(month).stream()
+                .filter(t -> t.getCategory() == category)
+                .map(Transaction::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
-    // ---------- Part 4: Observer ----------
+    // ---------- Observer ----------
 
     public void addListener(DataChangeListener listener) {
-        // TODO add to listeners (reject null with Objects.requireNonNull)
-        throw new UnsupportedOperationException("TODO");
+        listeners.add(Objects.requireNonNull(listener, "listener"));
     }
 
     public void removeListener(DataChangeListener listener) {
-        // TODO remove from listeners
-        throw new UnsupportedOperationException("TODO");
+        listeners.remove(listener);
     }
 
     private void notifyListeners() {
-        // TODO call onDataChanged() on every listener (hint: listeners.forEach(...))
-        throw new UnsupportedOperationException("TODO");
+        listeners.forEach(DataChangeListener::onDataChanged);
+    }
+
+    private static void requireTransaction(Transaction transaction) {
+        if (transaction == null) {
+            throw new InvalidTransactionException("Transaction is required");
+        }
     }
 }
