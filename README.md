@@ -29,7 +29,7 @@ mvn package             # build jar into target/
 | `fintrack.exception` | Custom exceptions | Lead |
 | `fintrack.dao` | JDBC + SQLite, `Repository<T>`, Singleton connection | Asad (@Asad422) |
 | `fintrack.service` | `TransactionService` + Observer | Lead (@mirkhanov) |
-| `fintrack.service` | Currency API (java.net), CSV (java.nio), reports (streams), concurrency | Sharif (@2ez2kmi) |
+| `fintrack.service` | Currency API (java.net), CSV (java.nio), reports (streams), concurrency | Sharif (@sharifxa) |
 | `fintrack.ui` | Swing GUI, Observer | @dvltv077 |
 
 ## Java APIs used
