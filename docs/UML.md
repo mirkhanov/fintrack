@@ -57,6 +57,10 @@ classDiagram
         +findById(long) Optional~T~
         +findAll() List~T~
     }
+    class InMemoryTransactionRepository {
+        -Map~Long,Transaction~ data
+        -long nextId
+    }
     class TransactionService {
         -Repository~Transaction~ repository
         -List~DataChangeListener~ listeners
@@ -87,6 +91,7 @@ classDiagram
     Category --> TransactionType
     Budget --> Category
     TransactionFactory ..> Transaction : creates
+    Repository <|.. InMemoryTransactionRepository
     TransactionService --> Repository : uses
     TransactionService o-- DataChangeListener : notifies
     RuntimeException <|-- InvalidTransactionException
@@ -95,4 +100,76 @@ classDiagram
     Exception <|-- RuntimeException
 ```
 
-<!-- dao / service / ui classes are added here as each feature branch is merged -->
+## GUI layer (`fintrack.ui`)
+
+`MainFrame` observes `TransactionService` (Observer): any add/update/delete triggers `onDataChanged()`, which refreshes the balance and all tabs.
+
+```mermaid
+classDiagram
+    direction LR
+
+    class Main {
+        +main(String[])$
+    }
+    class MainFrame {
+        -TransactionService service
+        -JLabel balanceLabel
+        +MainFrame(TransactionService)
+        +onDataChanged()
+        -importCsv()
+        -exportCsv()
+        -setDarkMode(boolean)
+    }
+    class TransactionsPanel {
+        ~refresh()
+        -addNew()
+        -editSelected()
+        -deleteSelected()
+    }
+    class BudgetsPanel {
+        -List~Budget~ budgets
+        ~refresh()
+    }
+    class ReportsPanel {
+        -buildReport()
+    }
+    class TransactionDialog {
+        +TransactionDialog(Window, Transaction)
+        +getResult() Transaction
+    }
+    class TransactionTableModel {
+        +setTransactions(List~Transaction~)
+        +getTransaction(int) Transaction
+    }
+    class DataChangeListener {
+        <<interface>>
+        +onDataChanged()
+    }
+    class TransactionService
+    class JFrame
+    class JPanel
+    class JDialog
+    class AbstractTableModel
+
+    JFrame <|-- MainFrame
+    DataChangeListener <|.. MainFrame
+    JPanel <|-- TransactionsPanel
+    JPanel <|-- BudgetsPanel
+    JPanel <|-- ReportsPanel
+    JDialog <|-- TransactionDialog
+    AbstractTableModel <|-- TransactionTableModel
+    Main ..> MainFrame : creates
+    Main ..> TransactionService : creates
+    MainFrame *-- TransactionsPanel
+    MainFrame *-- BudgetsPanel
+    MainFrame *-- ReportsPanel
+    TransactionsPanel *-- TransactionTableModel
+    TransactionsPanel ..> TransactionDialog : opens
+    MainFrame --> TransactionService
+    TransactionsPanel --> TransactionService
+    BudgetsPanel --> TransactionService
+    ReportsPanel --> TransactionService
+    TransactionService o-- DataChangeListener : notifies
+```
+
+<!-- dao / service classes are added here as feature/dao and feature/service are merged -->
