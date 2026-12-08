@@ -65,7 +65,7 @@ public class AutoBackup {
     /** Writes the backup right away. Any failure is logged so the app keeps running. */
     public void backupNow() {
         try {
-            Files.createDirectories(file.getParent());
+            Files.createDirectories(file.toAbsolutePath().getParent());
             csv.exportTo(source.get(), file);
         } catch (IOException | RuntimeException e) {
             LOG.log(Level.WARNING, "Auto-backup to " + file + " failed", e);

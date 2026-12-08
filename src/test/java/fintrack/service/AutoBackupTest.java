@@ -29,6 +29,17 @@ class AutoBackupTest {
     }
 
     @Test
+    void fileWithoutFolderWorks() throws Exception {
+        Path file = Path.of("autobackup-test.csv"); // relative, no parent folder
+        try {
+            new AutoBackup(List::of, new CsvService(), file, 5).backupNow();
+            assertTrue(Files.exists(file));
+        } finally {
+            Files.deleteIfExists(file);
+        }
+    }
+
+    @Test
     void failureIsLoggedNotThrown(@TempDir Path dir) {
         AutoBackup backup = new AutoBackup(() -> { throw new IllegalStateException("db down"); },
                 new CsvService(), dir.resolve("backup.csv"), 5);
