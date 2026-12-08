@@ -8,6 +8,9 @@ import fintrack.dao.TransactionDao;
 import fintrack.model.Category;
 import fintrack.model.TransactionFactory;
 import fintrack.model.TransactionType;
+import fintrack.service.AutoBackup;
+import fintrack.service.CsvService;
+import fintrack.service.CurrencyService;
 import fintrack.service.TransactionService;
 import fintrack.ui.MainFrame;
 
@@ -31,14 +34,24 @@ public class Main {
 
         // Storage: SQLite file fintrack.db in the working directory
         DatabaseManager db = DatabaseManager.getInstance();
-        Runtime.getRuntime().addShutdownHook(new Thread(db::close));
         TransactionService service = new TransactionService(new TransactionDao(db));
         BudgetDao budgetDao = new BudgetDao(db);
+        CsvService csv = new CsvService();
+        CurrencyService currency = new CurrencyService();
+        AutoBackup backup = new AutoBackup(service::findAll, csv);
+        backup.start();
+
+        // On exit: last backup first (it still needs the DB), then stop threads and close the DB
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            backup.stop();
+            currency.shutdown();
+            db.close();
+        }));
         if (service.findAll().isEmpty()) {
             addDemoData(service);
         }
 
-        SwingUtilities.invokeLater(() -> new MainFrame(service, budgetDao).setVisible(true));
+        SwingUtilities.invokeLater(() -> new MainFrame(service, budgetDao, csv, currency).setVisible(true));
     }
 
     private static void addDemoData(TransactionService service) {

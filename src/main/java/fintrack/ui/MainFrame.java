@@ -4,24 +4,16 @@ import com.formdev.flatlaf.FlatDarkLaf;
 import com.formdev.flatlaf.FlatLaf;
 import com.formdev.flatlaf.FlatLightLaf;
 import fintrack.dao.BudgetDao;
-import fintrack.model.Category;
-import fintrack.model.Transaction;
-import fintrack.model.TransactionFactory;
-import fintrack.model.TransactionType;
+import fintrack.exception.DataAccessException;
+import fintrack.service.CsvService;
+import fintrack.service.CurrencyService;
 import fintrack.service.DataChangeListener;
 import fintrack.service.TransactionService;
 
 import javax.swing.*;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import java.awt.*;
-import java.io.BufferedReader;
-import java.io.BufferedWriter;
 import java.io.File;
-import java.io.IOException;
-import java.math.BigDecimal;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.time.LocalDate;
 
 /**
  * Main window: balance on top, tabs Transactions / Budgets / Reports, File and View menus.
@@ -30,13 +22,15 @@ import java.time.LocalDate;
 public class MainFrame extends JFrame implements DataChangeListener {
 
     private final TransactionService service;
+    private final CsvService csv;
     private final JLabel balanceLabel = new JLabel();
     private final TransactionsPanel transactionsPanel;
     private final BudgetsPanel budgetsPanel;
 
-    public MainFrame(TransactionService service, BudgetDao budgetDao) {
+    public MainFrame(TransactionService service, BudgetDao budgetDao, CsvService csv, CurrencyService currency) {
         super("FinTrack");
         this.service = service;
+        this.csv = csv;
         this.transactionsPanel = new TransactionsPanel(service);
         this.budgetsPanel = new BudgetsPanel(service, budgetDao);
 
@@ -51,7 +45,7 @@ public class MainFrame extends JFrame implements DataChangeListener {
         JTabbedPane tabs = new JTabbedPane();
         tabs.addTab("Transactions", transactionsPanel);
         tabs.addTab("Budgets", budgetsPanel);
-        tabs.addTab("Reports", new ReportsPanel(service));
+        tabs.addTab("Reports", new ReportsPanel(service, currency));
         add(tabs, BorderLayout.CENTER);
         setJMenuBar(createMenuBar());
 
@@ -102,38 +96,23 @@ public class MainFrame extends JFrame implements DataChangeListener {
     }
 
     // ---------- CSV ----------
-    // TODO replace with CsvService (#3); format already matches the spec: type,amount,category,date,description
 
     private void importCsv() {
         JFileChooser chooser = csvChooser();
         if (chooser.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) {
             return;
         }
-        int imported = 0;
-        StringBuilder errors = new StringBuilder();
-        try (BufferedReader reader = Files.newBufferedReader(chooser.getSelectedFile().toPath(), StandardCharsets.UTF_8)) {
-            reader.readLine(); // header
-            String line;
-            int lineNo = 1;
-            while ((line = reader.readLine()) != null) {
-                lineNo++;
-                try {
-                    String[] p = line.split(",", 5);
-                    service.add(TransactionFactory.create(TransactionType.valueOf(p[0].trim()),
-                            new BigDecimal(p[1].trim()), Category.valueOf(p[2].trim()),
-                            LocalDate.parse(p[3].trim()), p.length > 4 ? p[4] : ""));
-                    imported++;
-                } catch (RuntimeException ex) { // one bad row must not stop the import
-                    errors.append("Line ").append(lineNo).append(": ").append(ex.getMessage()).append('\n');
-                }
-            }
-        } catch (IOException ex) {
-            showError("Import error", "Could not read file: " + ex.getMessage());
+        CsvService.ImportResult result;
+        try {
+            result = csv.importFrom(chooser.getSelectedFile().toPath());
+        } catch (DataAccessException ex) {
+            showError("Import error", ex.getMessage());
             return;
         }
-        String message = "Imported " + imported + " transaction(s).";
-        if (!errors.isEmpty()) {
-            message += "\nSkipped:\n" + errors;
+        result.imported().forEach(service::add);
+        String message = "Imported " + result.imported().size() + " transaction(s).";
+        if (!result.errors().isEmpty()) {
+            message += "\nSkipped:\n" + String.join("\n", result.errors());
         }
         JOptionPane.showMessageDialog(this, message, "Import finished", JOptionPane.INFORMATION_MESSAGE);
     }
@@ -148,14 +127,10 @@ public class MainFrame extends JFrame implements DataChangeListener {
         if (!file.getName().toLowerCase().endsWith(".csv")) {
             file = new File(file.getParentFile(), file.getName() + ".csv");
         }
-        try (BufferedWriter writer = Files.newBufferedWriter(file.toPath(), StandardCharsets.UTF_8)) {
-            writer.write("type,amount,category,date,description\n");
-            for (Transaction t : service.findAll()) {
-                writer.write(t.getType().name() + "," + t.getAmount().toPlainString() + "," + t.getCategory().name()
-                        + "," + t.getDate() + "," + t.getDescription().replace('\n', ' ') + "\n");
-            }
-        } catch (IOException ex) {
-            showError("Export error", "Could not write file: " + ex.getMessage());
+        try {
+            csv.exportTo(service.findAll(), file.toPath());
+        } catch (DataAccessException ex) {
+            showError("Export error", ex.getMessage());
         }
     }
 
