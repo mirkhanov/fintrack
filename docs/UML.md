@@ -94,6 +94,38 @@ classDiagram
         <<interface>>
         +onDataChanged()
     }
+    class CurrencyService {
+        -Map~String,BigDecimal~ cache
+        -ExecutorService executor
+        +getRate(String) BigDecimal
+        +convert(BigDecimal, String) BigDecimal
+        +convertAsync(BigDecimal, String) CompletableFuture~BigDecimal~
+        +shutdown()
+    }
+    class CsvService {
+        +exportTo(List~Transaction~, Path)
+        +importFrom(Path) ImportResult
+    }
+    class ReportBuilder {
+        <<Builder>>
+        +from(LocalDate) ReportBuilder
+        +to(LocalDate) ReportBuilder
+        +type(TransactionType) ReportBuilder
+        +build() Report
+    }
+    class Report {
+        +totalByCategory() Map~Category,BigDecimal~
+        +totalByMonth() SortedMap~YearMonth,BigDecimal~
+        +top(int) List~Transaction~
+        +total() BigDecimal
+        +balance() BigDecimal
+    }
+    class AutoBackup {
+        -ScheduledExecutorService scheduler
+        +start()
+        +stop()
+        +backupNow()
+    }
     class InvalidTransactionException
     class DataAccessException
     class CurrencyServiceException
@@ -114,6 +146,10 @@ classDiagram
     TransactionDao ..> TransactionFactory : rebuilds rows
     TransactionService --> Repository : uses
     TransactionService o-- DataChangeListener : notifies
+    ReportBuilder ..> Report : builds
+    CsvService ..> TransactionFactory : rebuilds rows
+    AutoBackup --> CsvService
+    CurrencyService ..> CurrencyServiceException : throws
     RuntimeException <|-- InvalidTransactionException
     RuntimeException <|-- DataAccessException
     Exception <|-- CurrencyServiceException
@@ -134,7 +170,7 @@ classDiagram
     class MainFrame {
         -TransactionService service
         -JLabel balanceLabel
-        +MainFrame(TransactionService, BudgetDao)
+        +MainFrame(TransactionService, BudgetDao, CsvService, CurrencyService)
         +onDataChanged()
         -importCsv()
         -exportCsv()
@@ -167,6 +203,9 @@ classDiagram
     }
     class TransactionService
     class BudgetDao
+    class ReportBuilder
+    class CurrencyService
+    class CsvService
     class JFrame
     class JPanel
     class JDialog
@@ -190,8 +229,10 @@ classDiagram
     TransactionsPanel --> TransactionService
     BudgetsPanel --> TransactionService
     ReportsPanel --> TransactionService
+    ReportsPanel ..> ReportBuilder
+    ReportsPanel --> CurrencyService : convertAsync
+    MainFrame --> CsvService
     BudgetsPanel --> BudgetDao
     TransactionService o-- DataChangeListener : notifies
 ```
 
-<!-- dao / service classes are added here as feature/dao and feature/service are merged -->

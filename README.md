@@ -10,6 +10,7 @@ reports and currency conversion.
 - Currency conversion using live exchange rates
 - Import / export transactions as CSV
 - Data stored locally in SQLite (`fintrack.db`)
+- Automatic CSV backup every 5 minutes to `~/.fintrack/backup.csv`
 
 ## Requirements
 - JDK 17+
