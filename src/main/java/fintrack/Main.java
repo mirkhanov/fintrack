@@ -2,7 +2,9 @@ package fintrack;
 
 import com.formdev.flatlaf.FlatLaf;
 import com.formdev.flatlaf.FlatLightLaf;
-import fintrack.dao.InMemoryTransactionRepository;
+import fintrack.dao.BudgetDao;
+import fintrack.dao.DatabaseManager;
+import fintrack.dao.TransactionDao;
 import fintrack.model.Category;
 import fintrack.model.TransactionFactory;
 import fintrack.model.TransactionType;
@@ -27,13 +29,16 @@ public class Main {
                 JOptionPane.showMessageDialog(null, "Something went wrong: " + e.getMessage(),
                         "Error", JOptionPane.ERROR_MESSAGE)));
 
-        // TODO switch to TransactionDao (SQLite) when #2 is merged
-        TransactionService service = new TransactionService(new InMemoryTransactionRepository());
+        // Storage: SQLite file fintrack.db in the working directory
+        DatabaseManager db = DatabaseManager.getInstance();
+        Runtime.getRuntime().addShutdownHook(new Thread(db::close));
+        TransactionService service = new TransactionService(new TransactionDao(db));
+        BudgetDao budgetDao = new BudgetDao(db);
         if (service.findAll().isEmpty()) {
             addDemoData(service);
         }
 
-        SwingUtilities.invokeLater(() -> new MainFrame(service).setVisible(true));
+        SwingUtilities.invokeLater(() -> new MainFrame(service, budgetDao).setVisible(true));
     }
 
     private static void addDemoData(TransactionService service) {
