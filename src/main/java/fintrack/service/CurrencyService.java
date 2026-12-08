@@ -1,5 +1,7 @@
 package fintrack.service;
 
+import fintrack.exception.CurrencyServiceException;
+
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
