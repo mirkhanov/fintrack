@@ -3,6 +3,7 @@ package fintrack.ui;
 import com.formdev.flatlaf.FlatDarkLaf;
 import com.formdev.flatlaf.FlatLaf;
 import com.formdev.flatlaf.FlatLightLaf;
+import fintrack.dao.BudgetDao;
 import fintrack.model.Category;
 import fintrack.model.Transaction;
 import fintrack.model.TransactionFactory;
@@ -33,11 +34,11 @@ public class MainFrame extends JFrame implements DataChangeListener {
     private final TransactionsPanel transactionsPanel;
     private final BudgetsPanel budgetsPanel;
 
-    public MainFrame(TransactionService service) {
+    public MainFrame(TransactionService service, BudgetDao budgetDao) {
         super("FinTrack");
         this.service = service;
         this.transactionsPanel = new TransactionsPanel(service);
-        this.budgetsPanel = new BudgetsPanel(service);
+        this.budgetsPanel = new BudgetsPanel(service, budgetDao);
 
         setMinimumSize(new Dimension(900, 600));
         setDefaultCloseOperation(EXIT_ON_CLOSE);

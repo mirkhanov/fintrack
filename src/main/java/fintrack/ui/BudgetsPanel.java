@@ -1,5 +1,6 @@
 package fintrack.ui;
 
+import fintrack.dao.BudgetDao;
 import fintrack.exception.InvalidTransactionException;
 import fintrack.model.Budget;
 import fintrack.model.Category;
@@ -13,7 +14,6 @@ import java.awt.*;
 import java.math.BigDecimal;
 import java.time.YearMonth;
 import java.time.format.DateTimeParseException;
-import java.util.ArrayList;
 import java.util.List;
 
 /** "Budgets" tab: monthly limit per expense category; over-budget rows are red. */
@@ -22,8 +22,9 @@ class BudgetsPanel extends JPanel {
     private static final Color EXCEEDED_COLOR = new Color(190, 55, 55);
 
     private final TransactionService service;
-    // TODO replace with BudgetDao (#2) so budgets survive a restart
-    private final List<Budget> budgets = new ArrayList<>();
+    private final BudgetDao budgetDao;
+    /** Budgets currently shown, in table row order. */
+    private List<Budget> budgets = List.of();
     private final DefaultTableModel model =
             new DefaultTableModel(new String[]{"Month", "Category", "Limit", "Spent", "Remaining"}, 0) {
                 @Override
@@ -33,9 +34,10 @@ class BudgetsPanel extends JPanel {
             };
     private final JTable table = new JTable(model);
 
-    BudgetsPanel(TransactionService service) {
+    BudgetsPanel(TransactionService service, BudgetDao budgetDao) {
         super(new BorderLayout(8, 8));
         this.service = service;
+        this.budgetDao = budgetDao;
         setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
 
         table.setDefaultRenderer(Object.class, new DefaultTableCellRenderer() {
@@ -63,8 +65,9 @@ class BudgetsPanel extends JPanel {
         add(buttons, BorderLayout.SOUTH);
     }
 
-    /** Recalculates "spent" for every budget. */
+    /** Reloads budgets from the database and recalculates "spent" for each. */
     void refresh() {
+        budgets = budgetDao.findAll();
         model.setRowCount(0);
         for (Budget b : budgets) {
             BigDecimal spent = service.spent(b.getCategory(), b.getMonth());
@@ -72,10 +75,9 @@ class BudgetsPanel extends JPanel {
         }
     }
 
-    /** Adds a budget, or replaces the existing one for the same category and month. */
+    /** Adds a budget, or replaces the existing one for the same category and month (upsert). */
     private void setBudget(Budget budget) {
-        budgets.removeIf(b -> b.getCategory() == budget.getCategory() && b.getMonth().equals(budget.getMonth()));
-        budgets.add(budget);
+        budgetDao.save(budget);
         refresh();
     }
 
@@ -119,7 +121,8 @@ class BudgetsPanel extends JPanel {
             JOptionPane.showMessageDialog(this, "Select a budget first");
             return;
         }
-        budgets.remove(row);
+        Budget b = budgets.get(row);
+        budgetDao.delete(b.getCategory(), b.getMonth());
         refresh();
     }
 

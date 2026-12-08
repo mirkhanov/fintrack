@@ -57,9 +57,25 @@ classDiagram
         +findById(long) Optional~T~
         +findAll() List~T~
     }
-    class InMemoryTransactionRepository {
-        -Map~Long,Transaction~ data
-        -long nextId
+    class DatabaseManager {
+        <<Singleton>>
+        -DatabaseManager instance$
+        -Connection connection
+        +getInstance()$ DatabaseManager
+        +init(String url)$
+        +getConnection() Connection
+        +close()
+    }
+    class TransactionDao {
+        -DatabaseManager db
+    }
+    class BudgetDao {
+        -DatabaseManager db
+        +save(Budget)
+        +find(Category, YearMonth) Optional~Budget~
+        +findByMonth(YearMonth) List~Budget~
+        +findAll() List~Budget~
+        +delete(Category, YearMonth)
     }
     class TransactionService {
         -Repository~Transaction~ repository
@@ -91,7 +107,11 @@ classDiagram
     Category --> TransactionType
     Budget --> Category
     TransactionFactory ..> Transaction : creates
-    Repository <|.. InMemoryTransactionRepository
+    Repository <|.. TransactionDao
+    TransactionDao --> DatabaseManager
+    BudgetDao --> DatabaseManager
+    BudgetDao ..> Budget
+    TransactionDao ..> TransactionFactory : rebuilds rows
     TransactionService --> Repository : uses
     TransactionService o-- DataChangeListener : notifies
     RuntimeException <|-- InvalidTransactionException
@@ -114,7 +134,7 @@ classDiagram
     class MainFrame {
         -TransactionService service
         -JLabel balanceLabel
-        +MainFrame(TransactionService)
+        +MainFrame(TransactionService, BudgetDao)
         +onDataChanged()
         -importCsv()
         -exportCsv()
@@ -146,6 +166,7 @@ classDiagram
         +onDataChanged()
     }
     class TransactionService
+    class BudgetDao
     class JFrame
     class JPanel
     class JDialog
@@ -169,6 +190,7 @@ classDiagram
     TransactionsPanel --> TransactionService
     BudgetsPanel --> TransactionService
     ReportsPanel --> TransactionService
+    BudgetsPanel --> BudgetDao
     TransactionService o-- DataChangeListener : notifies
 ```
 
