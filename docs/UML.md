@@ -57,6 +57,43 @@ classDiagram
         +findById(long) Optional~T~
         +findAll() List~T~
     }
+    class DatabaseManager {
+        <<Singleton>>
+        -DatabaseManager instance$
+        -Connection connection
+        +getInstance()$ DatabaseManager
+        +init(String url)$
+        +getConnection() Connection
+        +close()
+    }
+    class TransactionDao {
+        -DatabaseManager db
+    }
+    class BudgetDao {
+        -DatabaseManager db
+        +save(Budget)
+        +find(Category, YearMonth) Optional~Budget~
+        +findByMonth(YearMonth) List~Budget~
+        +findAll() List~Budget~
+        +delete(Category, YearMonth)
+    }
+    class TransactionService {
+        -Repository~Transaction~ repository
+        -List~DataChangeListener~ listeners
+        +add(Transaction) Transaction
+        +update(Transaction)
+        +delete(long)
+        +findAll() List~Transaction~
+        +findByMonth(YearMonth) List~Transaction~
+        +balance() BigDecimal
+        +spent(Category, YearMonth) BigDecimal
+        +addListener(DataChangeListener)
+        +removeListener(DataChangeListener)
+    }
+    class DataChangeListener {
+        <<interface>>
+        +onDataChanged()
+    }
     class InvalidTransactionException
     class DataAccessException
     class CurrencyServiceException
@@ -70,10 +107,91 @@ classDiagram
     Category --> TransactionType
     Budget --> Category
     TransactionFactory ..> Transaction : creates
+    Repository <|.. TransactionDao
+    TransactionDao --> DatabaseManager
+    BudgetDao --> DatabaseManager
+    BudgetDao ..> Budget
+    TransactionDao ..> TransactionFactory : rebuilds rows
+    TransactionService --> Repository : uses
+    TransactionService o-- DataChangeListener : notifies
     RuntimeException <|-- InvalidTransactionException
     RuntimeException <|-- DataAccessException
     Exception <|-- CurrencyServiceException
     Exception <|-- RuntimeException
 ```
 
-<!-- dao / service / ui classes are added here as each feature branch is merged -->
+## GUI layer (`fintrack.ui`)
+
+`MainFrame` observes `TransactionService` (Observer): any add/update/delete triggers `onDataChanged()`, which refreshes the balance and all tabs.
+
+```mermaid
+classDiagram
+    direction LR
+
+    class Main {
+        +main(String[])$
+    }
+    class MainFrame {
+        -TransactionService service
+        -JLabel balanceLabel
+        +MainFrame(TransactionService, BudgetDao)
+        +onDataChanged()
+        -importCsv()
+        -exportCsv()
+        -setDarkMode(boolean)
+    }
+    class TransactionsPanel {
+        ~refresh()
+        -addNew()
+        -editSelected()
+        -deleteSelected()
+    }
+    class BudgetsPanel {
+        -List~Budget~ budgets
+        ~refresh()
+    }
+    class ReportsPanel {
+        -buildReport()
+    }
+    class TransactionDialog {
+        +TransactionDialog(Window, Transaction)
+        +getResult() Transaction
+    }
+    class TransactionTableModel {
+        +setTransactions(List~Transaction~)
+        +getTransaction(int) Transaction
+    }
+    class DataChangeListener {
+        <<interface>>
+        +onDataChanged()
+    }
+    class TransactionService
+    class BudgetDao
+    class JFrame
+    class JPanel
+    class JDialog
+    class AbstractTableModel
+
+    JFrame <|-- MainFrame
+    DataChangeListener <|.. MainFrame
+    JPanel <|-- TransactionsPanel
+    JPanel <|-- BudgetsPanel
+    JPanel <|-- ReportsPanel
+    JDialog <|-- TransactionDialog
+    AbstractTableModel <|-- TransactionTableModel
+    Main ..> MainFrame : creates
+    Main ..> TransactionService : creates
+    MainFrame *-- TransactionsPanel
+    MainFrame *-- BudgetsPanel
+    MainFrame *-- ReportsPanel
+    TransactionsPanel *-- TransactionTableModel
+    TransactionsPanel ..> TransactionDialog : opens
+    MainFrame --> TransactionService
+    TransactionsPanel --> TransactionService
+    BudgetsPanel --> TransactionService
+    ReportsPanel --> TransactionService
+    BudgetsPanel --> BudgetDao
+    TransactionService o-- DataChangeListener : notifies
+```
+
+<!-- dao / service classes are added here as feature/dao and feature/service are merged -->
